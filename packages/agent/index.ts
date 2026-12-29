@@ -45,13 +45,14 @@ export function extract(text:string, c:Context):Proposal {
   if(mismatch.test(text)) return manual('Unsupported unit conversion.')
   if(conflict.test(text)) return manual('Conflicting or negative wording.')
   const items:Proposal['items'] = []
-  let followUp:string|null = null
-  for(const part of text.split(/(?<=[.;!?])\s+|[\r\n]+/)) {
+  const clauses = text.split(/(?<=[.;!?])\s+|[\r\n]+/)
+  const reminder = /\b(?:confirm|update|reply|get back|check|advise)\b.{0,24}\btomorrow\b/i
+  const followUp = clauses.some(p=>reminder.test(p) && !shipping.test(p) && !delivery.test(p)) ? addDays(day,1) : null
+  for(const part of clauses) {
     const quote = part.trim()
     if(!quote) continue
-    if(/\b(?:confirm|update|reply|get back|check|advise)\b.{0,24}\btomorrow\b/i.test(quote)) {
+    if(reminder.test(quote)) {
       if(shipping.test(quote) || delivery.test(quote)) return manual('Confirm the follow-up and delivery dates separately.')
-      followUp = addDays(day,1)
       continue
     }
     const qtys = [...quote.matchAll(units)]
