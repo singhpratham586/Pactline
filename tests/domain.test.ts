@@ -219,3 +219,66 @@ test('ERP acknowledgements need a matching external revision',()=>{
   assert.throws(()=>next(synced,{type:'erp',id,version:3}),/already/)
 })
 
+test('a selected quote cannot strip conditional terms or move a different line into this order',()=>{
+  const quote='we will deliver 200 units on 17 September.'
+  const event=incoming('If approved, '+quote)
+  const conditional=reduce(seed(),event,admin)
+  assert.equal(conditional.orders[0].splits[0].certainty,'tentative')
+  const messageId=conditional.orders[0].messages.at(-1)!.id
+  assert.throws(()=>next(conditional,{type:'correct',id,quote,messageId,quantity:200,date:'2026-09-17',certainty:'confirmed'}))
+  const wrongLine=reduce(seed(),incoming('PO-10482-2. We will deliver 200 units on 17 September.'),admin)
+  assert.equal(wrongLine.unmatched.length,2)
+  assert.deepEqual(wrongLine.orders[0],seed().orders[0])
+})
+
+test('explicit buyer corrections preserve the original revision and scope of the draft',()=>{
+  const original=SAMPLE_ORDER.splits[0]
+  const downgrade=run({type:'correct',id,quantity:original.quantity,date:original.date,
+    quote:original.quote,messageId:original.messageId,certainty:'tentative'})
+  const o=downgrade.orders[0]
+  assert.equal(o.revisions[0][0].certainty,'confirmed')
+  assert.equal(o.status,'clarify')
+  assert.equal(summarize(o).shortfall,500)
+  assert.match(o.draft,/500 units/)
+  assert.throws(()=>next(downgrade,accept))
+})
+
+test('quantity ranges, uncertain context and calendar months do not confer certainty',()=>{
+  for(const phrase of ['100–200 units','100 to 200 units','100 or 200 units','100/200 units']) {
+    assert.ok(extract('We will deliver '+phrase+' on 17 September.',context).issue)
+  }
+  assert.ok(extract('Provisional plan. We will deliver 200 units on 16 September.',context).issue)
+  assert.equal(extract('We will deliver 40 units on 1 May 2027.',context).items[0].certainty,'confirmed')
+  assert.equal(extract('We may deliver 40 units on 1 May 2027.',context).items[0].certainty,'tentative')
+})
+
+test('partial and ambiguous simulations do not silently alter approved deliveries',()=>{
+  const pending=run(accept,approve)
+  const partial=next(pending,{type:'simulate',id,scenario:'partial'})
+  assert.equal(partial.orders[0].status,'review')
+  assert.equal(summarize(partial.orders[0]).promised,300)
+  const accepted=next(partial,accept).orders[0]
+  assert.equal(summarize(accepted).promised,400)
+  assert.equal(summarize(accepted).shortfall,100)
+  assert.match(accepted.draft,/100 units/)
+  for(const scenario of ['changed','ambiguous'] as const) {
+    const manual=next(pending,{type:'simulate',id,scenario})
+    assert.equal(manual.orders[0].status,'manual')
+    assert.equal(summarize(manual.orders[0]).promised,300)
+    assert.equal(manual.orders[0].deadline,null)
+    assert.equal(next(manual,day).outbox.length,1)
+  }
+})
+
+test('shipping dates do not count toward assembly and superseded timers do not send',()=>{
+  const pending=run(accept,approve)
+  const s=reduce(pending,incoming('We will ship 200 units on 16 September.'),admin)
+  assert.equal(s.orders[0].splits[1].event,'shipment')
+  assert.equal(s.orders[0].status,'clarify')
+  assert.equal(summarize(s.orders[0]).shortfall,200)
+  assert.throws(()=>next(s,accept))
+  const closed=next(s,{type:'receipt',id,quantity:500})
+  assert.equal(next(closed,day).orders[0].status,'closed')
+  assert.equal(next(closed,day).outbox.length,1)
+})
+

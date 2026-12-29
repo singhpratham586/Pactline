@@ -8,7 +8,7 @@ const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov
 const monthPattern = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?'
 const civilDate = new RegExp('\\b(?:20\\d\\d-\\d\\d-\\d\\d|(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:'+monthPattern+')|(?:'+monthPattern+')\\s+\\d{1,2}(?:st|nd|rd|th)?)(?:,?\\s+20\\d\\d)?)\\b','gi')
 const units = /\b(\d{1,9})\s*(?:units?|pieces?|pcs?|housings?|parts?|kits?|sets?|ea|items?)\b/gi
-const uncertain = /\b(may|might|possible|possibly|hope|expect(?:ed)?|aim|likely|plan(?:ning)?|tentativ(?:e|ely)|around|roughly|perhaps|probably|try|estimate[ds]?|can|could|target|subject to|should|if|pending|unconfirmed|intend|provisionally)\b/i
+const uncertain = /\b(may|might|possible|possibly|hope|expect(?:ed)?|aim|likely|plan(?:ning)?|tentativ(?:e|ely)|around|roughly|perhaps|probably|try|estimate[ds]?|can|could|target|subject to|should|if|pending|unconfirmed|intend|provisional(?:ly)?|assuming|depending|uncertain|unless|potentially|best effort|or later|approximately|unverified)\b/i
 const shipping = /\b(ship(?:s|ped|ping)?|dispatch(?:ed|ing)?|depart(?:ing|s)?)\b/i
 const delivery = /\b(deliver(?:ed|y|ing|s)?|arriv(?:e|es|al|ing)|reach)\b/i
 const firm = /\b(will|confirm(?:ed|ing)?|guarantee[ds]?|promise[ds]?|commit(?:ted)?|agreed|scheduled)\b|[’']ll\b/i
@@ -20,7 +20,11 @@ const manual = (issue:string, followUp:string|null=null):Proposal => ({items:[],
 export const needsHuman = (text:string) => handoff.test(text)
 
 export function referencesConflict(text:string, orderId:string) {
-  return (text.match(/\bPO[-_]\d+\b/gi) || []).some(id => id.toUpperCase()!==orderId.toUpperCase())
+  const multipleLines=(text.match(/\bline\s*#?\d+\b/gi) || []).some(line=>Number(line.match(/\d+/)?.[0])!==1)
+  return multipleLines || (text.match(/\bPO[-_ ]\d+(?:-\d+)?\b/gi) || []).some(ref => {
+    const id=ref.toUpperCase().replace(' ','-')
+    return id!==orderId.toUpperCase() && id!==orderId.toUpperCase()+'-1'
+  })
 }
 
 function parseDate(value:string, year:string) {
@@ -41,8 +45,10 @@ export function extract(text:string, c:Context):Proposal {
   if(!text || text.length>4000) return manual('The message needs manual review.')
   if(referencesConflict(text,c.orderId)) return manual('This message references another order.')
   if(prompt.test(text) || needsHuman(text)) return manual('Message requests human review or a change outside the order.')
-  if(/forwarded message|original message|^>|on .* wrote:/im.test(text)) return manual('Quoted history needs verification.')
+  if(/forwarded message|original message|^\s*>|on .* wrote:|^(?:fw|fwd):/im.test(text)) return manual('Quoted history needs verification.')
   if(mismatch.test(text)) return manual('Unsupported unit conversion.')
+  if(/\d\s*(?:[–—-]|to|through|or|\/)\s*\d+\s*(?:units?|pieces?|housings?|parts?|pcs?|sets?|ea|kits?|items?)\b/i.test(text))
+    return manual('A quantity range needs an exact count.')
   if(conflict.test(text)) return manual('Conflicting or negative wording.')
   const items:Proposal['items'] = []
   const clauses = text.split(/(?<=[.;!?])\s+|[\r\n]+/)
@@ -60,16 +66,21 @@ export function extract(text:string, c:Context):Proposal {
     const dates = quote.match(civilDate) || []
     const ships = shipping.test(quote)
     const arrives = delivery.test(quote)
-    if (!ships && !arrives && !qtys.length && !dates.length) continue
+    if (!ships && !arrives && !qtys.length && !dates.length) {
+      if(uncertain.test(quote)) return manual('Verify the qualification in the surrounding message.',followUp)
+      continue
+    }
     if(qtys.length!==1 || dates.length!==1 || ships===arrives || /\?/.test(quote)
-       || /\b(?:please|request(?:ed)?|need(?:ed)?|would like|want(?:ed)?|you will|per your|approx(?:imately)?|up to|at least|at most)\b/i.test(quote))
+       || /\b(?:please|request(?:ed)?|need(?:ed)?|would like|want(?:ed)?|you will|will you|per your|approx(?:imately)?|up to|at least|at most|more than|less than|no more)\b/i.test(quote))
       return manual('Confirm quantity, event and exact delivery date.',followUp)
     const date = parseDate(dates[0],day.slice(0,4))
     if(!validDate(date) || date<day) return manual('The date is invalid or in the past.',followUp)
     const quantity = Number(qtys[0][1])
     if(quantity<1 || /(?:\d[,./-]|\-)\d+\s*(?:units?|housings?|pieces?|parts?|kits?|ea|pcs?)\b/i.test(quote)) return manual('Verify the unit count.',followUp)
-    if(!firm.test(quote) && !uncertain.test(quote)) return manual('The certainty of this statement is unclear.',followUp)
-    items.push({quantity,date,quote,certainty:uncertain.test(quote)?'tentative':'confirmed',event:ships?'shipment':'delivery'})
+    // Remove the date first so that a delivery in May does not count as a hedge.
+    const wording=quote.replace(dates[0],'')
+    if(!firm.test(wording) && !uncertain.test(wording)) return manual('The certainty of this statement is unclear.',followUp)
+    items.push({quantity,date,quote,certainty:uncertain.test(wording)?'tentative':'confirmed',event:ships?'shipment':'delivery'})
   }
   if (items.length===0) return manual('No dated supplier commitment found.',followUp)
   if (items.length>10 || items.reduce((n,p)=>n+p.quantity,0)>c.remaining)

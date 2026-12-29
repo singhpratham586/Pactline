@@ -1,7 +1,8 @@
 import type { Actor, Command, Message, Order, Proposal, Scenario, State, Split } from '../contracts'
 import { extract, needsHuman, referencesConflict, validateProposal } from '../agent'
+import { brand } from '../ui/brand'
 import { addDays, formatDate, summarize, today } from './quantities'
-import { audit, contactFor, draftFollowUp, escalate, manualReview, monitor, recordDecision,
+import { audit, contactFor, escalate, manualReview, monitor, recordDecision,
   requireThat, scheduleReview } from './workflow'
 
 export function receive(s:State,o:Order,msg:Message,provider?:Proposal) {
@@ -37,7 +38,7 @@ export function receive(s:State,o:Order,msg:Message,provider?:Proposal) {
     return
   }
   o.splits=[...keep,...proposed]
-  o.draft=result.draft || ''
+  o.draft=result.draft ? result.draft+'\n\n'+brand.signature : ''
   const late = proposed.find(p=>p.certainty==='confirmed' && p.event==='delivery' && p.date>o.needBy)
   if(late) {
     escalate(s,o,`${late.quantity} units confirmed for ${formatDate(late.date)}, after assembly on ${formatDate(o.needBy)}. ${summarize(o).shortfall} still at risk.`,msg.id)
@@ -61,7 +62,7 @@ export function ingest(s:State,c:Extract<Command,{type:'inbound'}>) {
   s.seen.push(c.eventId)
   const o=s.orders.find(o=>o.id===c.id)
   const supplier=o && contactFor(s,o)
-  const msg:Message={id:'in-'+s.version,text:c.text,at:s.now,direction:'inbound',channel:'email',from:c.from,thread:c.thread}
+  const msg:Message={id:'in-'+s.version,text:c.text,at:s.now,direction:'inbound',channel:'email',from:c.from.toLowerCase(),thread:c.thread}
   if(!o || !supplier?.verified || supplier.email.toLowerCase()!==c.from.toLowerCase()
       || o.thread!==c.thread || referencesConflict(c.text,c.id)) {
     s.unmatched.push(msg)
@@ -105,7 +106,7 @@ export function accept(s:State,o:Order,actor:Actor) {
   const contact=contactFor(s,o)
   requireThat(contact.verified,'Verify the supplier before accepting a delivery.')
   for (const item of proposed) {
-    const source=o.messages.find(m=>m.id===item.messageId && m.direction==='inbound' && m.from===contact.email)
+    const source=o.messages.find(m=>m.id===item.messageId && m.direction==='inbound' && m.from.toLowerCase()===contact.email.toLowerCase())
     requireThat(source && source.text.includes(item.quote),'The commitment is missing verified source evidence.')
     item.accepted=true
   }
@@ -120,9 +121,11 @@ export function accept(s:State,o:Order,actor:Actor) {
 
 export function correct(s:State,o:Order,c:Extract<Command,{type:'correct'}>,actor:Actor) {
   const contact=contactFor(s,o)
-  const msg=o.messages.find(m=>m.id===c.messageId && m.direction==='inbound' && m.from===contact.email)
+  const msg=o.messages.find(m=>m.id===c.messageId && m.direction==='inbound' && m.from.toLowerCase()===contact.email.toLowerCase())
   requireThat(contact.verified && msg && msg.text.includes(c.quote),'Select an exact quote from a verified reply.')
-  const terms=extract(c.quote,{now:msg.at,timezone:contact.timezone,remaining:summarize(o).remaining,orderId:o.id})
+  // An excerpt alone can omit qualifiers. Recheck the full message as received before
+  // allowing a buyer to select the exact supported clause or downgrade its certainty.
+  const terms=extract(msg.text,{now:msg.at,timezone:contact.timezone,remaining:o.quantity,orderId:o.id})
   const supported=terms.items.find(i=>i.quantity===c.quantity && i.date===c.date && i.event==='delivery' && i.quote===c.quote)
   requireThat(supported && (c.certainty==='tentative' || supported.certainty==='confirmed'),
     'The quote must support this quantity, delivery date and certainty.')
@@ -137,7 +140,7 @@ export function correct(s:State,o:Order,c:Extract<Command,{type:'correct'}>,acto
   o.reason='Corrected evidence needs review.'
   o.nextAction='Review commitment'
   o.deadline=today(s.now)
-  o.draft=draftFollowUp(o)
+  o.draft=''
   if(!o.splits.some(p=>p.certainty==='confirmed' && !p.accepted)) scheduleReview(s,o,'Confirm the tentative delivery.')
 }
 

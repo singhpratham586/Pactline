@@ -42,8 +42,10 @@ function receipt(s:State,o:Order,c:Extract<Command,{type:'receipt'}>,actor:Actor
   } else if(!shortfall && o.status!=='closed') {
     monitor(s,o)
   } else if(o.status==='clarify' || o.status==='review') {
-    o.draft=draftFollowUp(o)
+    o.draft=o.status==='review' ? '' : draftFollowUp(o)
     o.reason=remaining+' units outstanding. Recheck the delivery plan.'
+  } else if(o.status==='escalated') {
+    o.reason=shortfall+' units still at risk for assembly. Confirm coverage with '+o.owner+'.'
   }
 }
 
