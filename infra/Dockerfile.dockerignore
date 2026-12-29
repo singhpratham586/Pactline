@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/.pactline
+**/.git
+**/.env*
+**/test-results
+docs
+eval
+tests

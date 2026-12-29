@@ -5,6 +5,9 @@ import type {IncomingMessage,ServerResponse} from 'node:http'
 import {Readable} from 'node:stream'
 import {handle} from './index'
 import {database} from './store'
+import {existsSync} from 'node:fs'
+
+if (existsSync('.env')) process.loadEnvFile('.env')
 
 @Controller('api')
 class Gateway {
