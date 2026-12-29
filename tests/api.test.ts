@@ -38,6 +38,7 @@ test('API follows evidence → acceptance → one approval → escalation → re
     await b.request('state')
     const first=a.state.workspaceId
     assert.notEqual(first,b.state.workspaceId)
+    await a.request('command',{version:a.state.version,command:{type:'accept',id}},409,{'x-workspace-id':b.state.workspaceId})
     await a.request('command',{workspaceId:b.state.workspaceId,version:a.state.version,command:{type:'accept',id}},403)
     await a.run({type:'tick',now:new Date().toISOString()},403)
     await a.run({type:'accept',id})

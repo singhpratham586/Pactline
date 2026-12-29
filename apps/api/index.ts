@@ -17,10 +17,12 @@ const invalid=(fn:()=>void)=>{
 
 function present({s,ws}:Context) {
   const isDemo=ws.expires!==null
+  const email=mailMode(ws.id)
+  const disabled=!!process.env.PACT_LIVE_WORKSPACE && ws.id==='org-'+process.env.PACT_LIVE_WORKSPACE && email!=='Live'
   return {
     ...ws.data.state, workspaceId:ws.id, actorName:s.actor.name, role:s.actor.role, isDemo,
     attachments:(ws.data.attachments || []).map(({id,name,size,orderId,messageId})=>({id,name,size,orderId,messageId})),
-    integrationMode:{email:mailMode(ws.id),voice:'Simulated',model:!isDemo && configuredModel()?'Test':'Deterministic'},
+    integrationMode:{email:disabled?'Unconfigured':email,voice:'Simulated',model:!isDemo && configuredModel()?'Test':'Deterministic'},
     jobs:ws.data.jobs.map(({id,orderId,status,attempts,detail,mode})=>({id,orderId,status,attempts,detail,mode}))
   }
 }
@@ -77,6 +79,8 @@ async function route(db:Store, request:Request, path:string, headers:Headers) {
   }
   if (!ctx) throw new ApiError(401,'Session expired. Reload to start another demo.')
   const {s,ws}=ctx
+  const expected=request.headers.get('x-workspace-id')
+  if (expected && expected!==ws.id) throw stale()
   if (path==='logout' || path==='reset') {
     if (path==='reset' && (s.actor.role!=='demo' || ws.expires===null)) throw denied()
     await db.revoke(s.id)
@@ -104,7 +108,7 @@ async function route(db:Store, request:Request, path:string, headers:Headers) {
     if (path==='command') {
       const cmd=parseCommand(data.command)
       if (!can(s.actor.role,cmd.type)) throw denied()
-      if (cmd.type==='approve' && ws.id==='org-'+process.env.PACT_LIVE_WORKSPACE && mailMode(ws.id)!=='Live')
+      if (cmd.type==='approve' && process.env.PACT_LIVE_WORKSPACE && ws.id==='org-'+process.env.PACT_LIVE_WORKSPACE && mailMode(ws.id)!=='Live')
         throw new ApiError(403,'The live mail provider is unavailable. Check sender and recipient configuration.')
       ws.data.state=reduce(ws.data.state,cmd,s.actor)
       enqueue(ws)
