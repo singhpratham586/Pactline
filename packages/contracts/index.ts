@@ -44,6 +44,10 @@ export type Outbound = {
   id: string; orderId: string; to: string; text: string; at: string; channel: 'email'|'meeting'; version: number
 }
 export type Settings = { maxAttempts: number; escalationOwner: string; retentionDays: number }
+export type Proposal = {
+  items: Pick<Split,'quantity'|'date'|'certainty'|'quote'|'event'>[]
+  followUp: string|null; issue:string|null; draft?: string
+}
 export type State = {
   version: number; now: string; orders: Order[]; suppliers: Supplier[]; events: AuditEvent[]
   unmatched: Message[]; settings: Settings; outbox: Outbound[]; seen: string[]
@@ -64,5 +68,5 @@ export type Command =
   | {type:'settings';settings:Settings}
   | {type:'contact';name:string;voiceConsent:boolean;optedOut:boolean}
   | {type:'tick';now:string}
-  | {type:'inbound';eventId:string;from:string;thread:string;text:string;id:string}
+  | {type:'inbound';eventId:string;from:string;thread:string;text:string;id:string;proposal?:Proposal}
 
