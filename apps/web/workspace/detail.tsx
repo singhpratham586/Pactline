@@ -2,7 +2,7 @@ import {useState} from "react"
 import Link from "next/link"
 import {ArrowLeft, ArrowRight, CalendarClock, Check, ChevronDown, CircleCheck, Clock3, FileCheck2, History, Mail, MessageSquare, PackageCheck, PenLine, Play, ShieldCheck, TriangleAlert} from "lucide-react"
 import {motion,useReducedMotion} from "framer-motion"
-import {can,formatDate,summarize,type Order,type Message,type Scenario,type Split} from "../../../packages/domain"
+import {can,draftFollowUp,formatDate,inWorkingHours,summarize,type Order,type Message,type Scenario,type Split} from "../../../packages/domain"
 import {Avatar,Dialog,Empty,ErrorNote,Status,number,orderHref,shortStamp,useDesk} from "./ui"
 import {Channels,Erp} from "./channels"
 import "./detail.css"
@@ -54,11 +54,13 @@ export function Review({order:o,receipt}:{order:Order;receipt?:()=>void}){
  const permitted=!!contact?.verified&&!contact.optedOut
  const proposal=proposed>0&&["review","escalated"].includes(status)
  const waiting=status==="waiting"
+ const response=scenario==="none"&&!waiting?"late":scenario
  const draft=status==="clarify"
  const closed=status==="closed"
  const rejection=can(data.role,"reject")&&(status==="review"||draft)
  const title=closed?"Case closed":waiting?"Awaiting supplier":draft?"Approve clarification":status==="escalated"?"Escalated to planning":proposal?"Review commitment":o.nextAction
  const mode=data.integrationMode?.email||"Simulated"
+ const blocked=!permitted?"A verified, opted-in contact is required.":mode==="Unconfigured"?"Email delivery is unconfigured for this workspace.":o.attempts>=data.settings.maxAttempts?"The follow-up limit has been reached.":contact&&!inWorkingHours(contact,data.now)?"Outside supplier working hours. Review again between "+contact.quietEnd+":00 and "+contact.quietStart+":00 in "+contact.timezone+".":""
  const reduce=useReducedMotion()
  return <motion.section key={o.version} initial={reduce?false:{opacity:.3,y:3}} animate={{opacity:1,y:0}} transition={{duration:.2}} className="pl-card pl-review">
   <div className="pl-between"><span className="pl-kicker">{closed?"Outcome":"Next action"}</span><small>Version {o.version}</small></div>
@@ -81,20 +83,24 @@ export function Review({order:o,receipt}:{order:Order;receipt?:()=>void}){
     <small>To {contact?.email||"unverified contact"}</small>
     {editor==="draft"?<textarea aria-label="Draft text" maxLength={2000} rows={6} value={text} onChange={e=>write(e.target.value)}/>:<blockquote>{o.draft}</blockquote>}
     </div>
-    {!permitted&&<div className="pl-note warn">A verified, opted-in contact is required.</div>}
+    {blocked&&<div className="pl-note warn">{blocked}</div>}
     {editor==="draft"?<div className="pl-buttons"><button disabled={disabled||!text.trim()||text.trim()===o.draft} className="pl-btn primary" onClick={async()=>{if(await apply({type:"edit",id,text},"Draft saved for review"))edit(null)}}>Save revision</button><button className="pl-btn" onClick={()=>edit(null)}>Cancel</button></div>:<>
       <small><ShieldCheck/> Approve this text and recipient once. {mode==="Live"?"This queues a real email.":"No supplier will be contacted."}</small>
-      {can(data.role,"approve")?<button className="pl-btn primary" disabled={disabled||!permitted||editor==="reject"} onClick={()=>apply({type:"approve",id},"Follow-up approved")}><FileCheck2/>Approve follow-up</button>:<p>Requires approval by an approver or administrator.</p>}
+      {can(data.role,"approve")?<button className="pl-btn primary" disabled={disabled||!!blocked||editor==="reject"} onClick={()=>apply({type:"approve",id},"Follow-up approved")}><FileCheck2/>Approve follow-up</button>:<p>Requires approval by an approver or administrator.</p>}
     </>}
   </>}
   {editor==="reject"?<><label>Reason for rejection<textarea maxLength={500} value={text} onChange={e=>write(e.target.value)}/></label><div className="pl-buttons"><button className="pl-btn danger" disabled={disabled||!text.trim()} onClick={async()=>{if(await apply({type:"reject",id,reason:text},"Proposal rejected"))edit(null)}}>Confirm rejection</button><button className="pl-btn" onClick={()=>edit(null)}>Cancel</button></div></>:!editor&&<div className="pl-buttons">
    {draft&&can(data.role,"edit")&&<button className="pl-btn" disabled={disabled} onClick={()=>{write(o.draft);edit("draft")}}><PenLine/>Edit draft</button>}
    {rejection&&<button className="pl-btn" disabled={disabled} onClick={()=>{write("");edit("reject")}}>Reject</button>}
   </div>}
+  {status==="manual"&&can(data.role,"edit")&&permitted&&o.attempts<data.settings.maxAttempts&&
+   (editor==="draft"?<><label>New clarification<textarea value={text} maxLength={2000} onChange={e=>write(e.target.value)}/></label>
+    <div className="pl-buttons"><button className="pl-btn primary" disabled={disabled||!text.trim()} onClick={async()=>{if(await apply({type:"edit",id,text},"Draft saved for review"))edit(null)}}>Submit for approval</button><button className="pl-btn" onClick={()=>edit(null)}>Cancel</button></div>
+   </>:<button className="pl-btn primary" disabled={disabled} onClick={()=>{write(draftFollowUp(o));edit("draft")}}>Draft clarification</button>)}
   {waiting&&<p>Follow-ups approved · {o.attempts} of {data.settings.maxAttempts}</p>}
-  {data.isDemo&&allowed&&!closed&&(waiting||status==="manual"||status==="monitoring"||status==="escalated")&&<div className="pl-stack pl-simulator">
-   <label>Simulated supplier response<select value={scenario} onChange={e=>choose(e.target.value as Scenario)}>{Object.entries(scenarios).filter(([k])=>(k!=="none"||waiting)&&(k!=="duplicate"||o.messages.some(m=>m.direction==="inbound"))).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label>
-   <button disabled={disabled} className={"pl-btn"+(waiting?" primary":"")} onClick={()=>apply({type:"simulate",id,scenario},scenario==="none"?"No reply. Advance the clock to check reminders.":"Simulation recorded")}><Play/>Simulate reply</button>
+  {data.isDemo&&allowed&&!closed&&!editor&&contact?.verified&&(waiting||status==="manual"||status==="monitoring"||status==="escalated")&&<div className="pl-stack pl-simulator">
+   <label>Simulated supplier response<select value={response} onChange={e=>choose(e.target.value as Scenario)}>{Object.entries(scenarios).filter(([k])=>(k!=="none"||waiting)&&(k!=="duplicate"||o.messages.some(m=>m.direction==="inbound"))).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label>
+   <button disabled={disabled} className={"pl-btn"+(waiting?" primary":"")} onClick={()=>apply({type:"simulate",id,scenario:response},response==="none"?"No reply. Advance the clock to check reminders.":"Simulation recorded")}><Play/>Simulate reply</button>
    {waiting&&<button className="pl-link" onClick={()=>show("clock")}><Clock3/> Advance clock</button>}
   </div>}
   {receipt&&can(data.role,"receipt")&&["monitoring","escalated"].includes(status)&&<button className="pl-btn primary" disabled={disabled} onClick={receipt}><PackageCheck/> Record delivery</button>}
@@ -179,7 +185,7 @@ export default function Detail({order:o}:{order:Order}){
  <div className="pl-between pl-calc"><strong>{accepting?"Proposal pending · ":""}{number(promised)} promised by {formatDate(o.needBy)} · {number(shortfall)} at risk · {number(received)} received</strong><small>{o.lineId}</small></div>
  </section>
  <div className="pl-detail">
- <Evidence order={o} correct={!closed&&allowed&&can(data.role,"correct")?()=>show("correct"):undefined}/>
+ <Evidence key={o.messages.filter(m=>m.direction==="inbound").at(-1)?.id} order={o} correct={!closed&&allowed&&can(data.role,"correct")?()=>show("correct"):undefined}/>
  <div className="pl-stack pl-side"><Review order={o} receipt={receipt}/><Channels order={o}/><Erp order={o}/>
  {!closed&&can(data.role,"close")&&<button className="pl-link" disabled={!allowed} onClick={()=>show("close")}>Close issue with reason</button>}
  </div>
