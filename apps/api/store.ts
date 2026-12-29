@@ -93,7 +93,8 @@ export function sqlite(path:string): Store {
 }
 
 export function postgres(): Store {
-  const { PrismaClient } = runtimeModule('@prisma/client')
+  // Keep the package reference visible to the serverless function tracer.
+  const { PrismaClient } = require('@prisma/client')
   const db = new PrismaClient()
   const active = () => ({ OR: [{expires: null}, {expires:{gt:Date.now()}}] })
   return {

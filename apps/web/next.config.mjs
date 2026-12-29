@@ -2,6 +2,9 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const config = {
   outputFileTracingRoot: root,
+  outputFileTracingIncludes: {
+    '/api/**': ['../../node_modules/@prisma/client/**/*', '../../node_modules/.prisma/client/**/*']
+  },
   devIndicators: false,
   poweredByHeader: false,
   serverExternalPackages: ['@nestjs/common','@nestjs/core','@nestjs/platform-express','@prisma/client','bullmq','ioredis','nodemailer'],
