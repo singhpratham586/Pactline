@@ -3,3 +3,7 @@
 .pl .pl-wave i{background:#72decc;border-radius:8px;width:4px;transform:scaleY(.15);transition:transform .4s}
 .pl .pl-wave.active i{animation:pl-voice .5s ease-in-out infinite alternate;transform:scaleY(.85)}
 @keyframes pl-voice{0%{transform:scaleY(.19)}40%{transform:scaleY(.83)}65%{transform:scaleY(.5)}100%{transform:scaleY(1)}}
+
+.pl .pl-call{grid-template-columns:minmax(0,1fr)}
+.pl .pl-wave i{min-width:0;flex:0 1 4px}
+@media(max-width:480px){.pl .pl-wave{gap:2px}}

@@ -34,3 +34,12 @@
 .pl .pl-attachments small{margin:8px 0}
 .pl .pl-attachments summary svg{width:14px;height:14px}
 .pl .pl-attachments summary{font-size:12px;color:var(--muted)}
+
+.pl .pl-choice-picker{display:none}
+@media(max-width:780px){
+.pl .pl-duo .pl-choices{display:none}
+.pl .pl-choice-picker{display:block;padding:12px}
+.pl .pl-select-list .pl-toolbar+.pl-choice-picker{padding-top:0}
+.pl .pl-inbox-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+.pl .pl-inbox-tabs button{justify-content:center;padding-block:10px}
+}

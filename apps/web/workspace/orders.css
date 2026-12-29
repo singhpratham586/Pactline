@@ -38,3 +38,11 @@
 .pl .pl-order em{display:block;color:var(--muted);font-size:11px;font-style:normal}
 .pl .pl-order-head{display:none}
 }
+
+.pl .pl-toolbar .pl-filter{height:39px;justify-content:center}
+.pl .pl-toolbar .pl-filter input:not([type=checkbox]){height:100%;flex:1}
+.pl .pl-toolbar select{height:39px;flex-shrink:0}
+.pl .pl-preview :is(td,th):first-child{min-width:44px}
+.pl .pl-preview :is(td,th):nth-child(5){min-width:95px}
+.pl .pl-preview :is(td,th):nth-child(2){min-width:92px}
+@media(max-width:780px){.pl .pl-toolbar select{height:44px}}

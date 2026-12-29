@@ -64,7 +64,7 @@ export function Import({close,error}:{close:()=>void;error:ReactNode}){
  <div className="pl-between"><h3>Preview</h3><small>{valid.length} ready · {rows.length-valid.length} skipped</small></div>
  <div className="pl-preview" tabIndex={0}><table><thead><tr><th>Row</th><th>Order</th><th>Supplier</th><th>Qty</th><th>Due / need</th><th>Buyer</th><th>Result</th></tr></thead><tbody>{preview}</tbody></table></div>
  </>}</>}
- <div className="pl-buttons end"><button className="pl-btn" onClick={close}>Cancel</button><button className="pl-btn primary" disabled={!allowed||pending||!valid.length} onClick={async()=>{if(await apply({type:"import",rows:valid},valid.length+" orders imported"))close()}}>Import {valid.length} valid {valid.length===1?"order":"orders"}</button></div>
+ <div className="pl-buttons end"><button className="pl-btn" onClick={close}>Cancel</button><button className="pl-btn primary" disabled={!allowed||pending||!valid.length} onClick={async()=>{if(await apply({type:"import",rows:valid},valid.length+(valid.length===1?" order imported":" orders imported")))close()}}>Import {valid.length} valid {valid.length===1?"order":"orders"}</button></div>
  </Dialog>
 }
 const columns=[["id","Order"],["supplier","Supplier"],["due","Original due"],["delivery","Commitment"],["received","Received"],["risk","At risk"],["status","Status"]] as const

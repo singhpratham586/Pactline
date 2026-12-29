@@ -30,6 +30,7 @@ export default function Workspace(){
  const [days,setDays]=useState(1)
  const [token,setToken]=useState("")
  const lock=useRef(false)
+ const workspaceId=useRef("")
  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
  const notify=useCallback((s:string,error=false)=>{
    clearTimeout(timer.current)
@@ -41,9 +42,10 @@ export default function Workspace(){
    setBusy(true)
    setMsg("")
    try{
-     const res=await fetch("/api/"+type,{method:type==="state"?"GET":"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:type==="state"?undefined:JSON.stringify(body||{}),signal:AbortSignal.timeout(15000)})
+     const res=await fetch("/api/"+type,{method:type==="state"?"GET":"POST",cache:"no-store",headers:{"Content-Type":"application/json",...(type!=="state"&&type!=="login"?{"x-workspace-id":workspaceId.current}:{})},body:type==="state"?undefined:JSON.stringify(body||{}),signal:AbortSignal.timeout(15000)})
      const incoming=await res.json().catch(()=>({error:"The workspace API is unavailable. Check the local server and try again."}))
      if(!res.ok||!incoming.orders)throw new Error((incoming.error||"Could not load the workspace.")+(res.status===409?" Reload the latest version before proceeding.":""))
+     workspaceId.current=incoming.workspaceId
      setData(incoming)
      return true
    }catch(err){
@@ -93,7 +95,6 @@ export default function Workspace(){
  const matches=data.orders.filter(o=>[o.id,o.supplier,o.item].join(" ").toLowerCase().includes(term.trim().toLowerCase()))
  const detail=data.orders.find(o=>o.id===decodeURIComponent(orderId||""))
  const apiError=msg&&<div className="pl-note error" role="alert">{msg}<button onClick={()=>{dismiss();refresh()}}>Reload</button><button aria-label="Dismiss error" onClick={()=>setMsg("")}><X/></button></div>
- const title=nav.find(([id])=>id===area)?.[1]
  const content=area==="today"?<Today/>:area==="orders"?orderId?(detail?<Detail key={detail.id} order={detail}/>:<Empty title="Order not found"><Link href="/app/orders">View orders</Link></Empty>):<Orders/>:area==="inbox"?<Messages/>:area==="approvals"?<Approvals/>:area==="suppliers"?<Suppliers/>:area==="activity"?<Activity/>:area==="settings"?<Preferences/>:<Empty title="Page not found"><Link href="/app/today">Return to Today</Link></Empty>
  return <WorkspaceContext.Provider value={{data,error:msg,pending:busy,allowed,apply,changeSession,refresh,show,notify}}>
  <div className="pl">
@@ -111,7 +112,7 @@ export default function Workspace(){
  <div className="pl-stage">
  <header className="pl-top">
   <button className="pl-icon pl-menu" aria-label="Open navigation" aria-expanded={open} onClick={()=>toggle(true)}><Menu/></button>
-  <strong className="pl-mobile-title">{title}</strong>
+  <Link className="pl-mobile-title" href="/" aria-label="Back to overview"><Brand/></Link>
   <button className="pl-find" aria-label="Search orders and suppliers" onClick={()=>{search("");show("search")}}><Search/><span>Search orders and suppliers</span><kbd>Ctrl K</kbd></button>
   <div className="pl-buttons">
   {demo&&<><span className="pl-demo"><i/>Demo</span><button className="pl-clock" title="Advance demo clock" aria-label="Advance demo clock" onClick={()=>show("clock")}><Clock3/><span>{longDate(data.now).replace("September","Sep")} · {shortTime(data.now)} IST</span></button>

@@ -21,6 +21,7 @@ export function Approvals(){
  <div className="pl-duo">
   <section className="pl-panel pl-select-list">
   <div className="pl-toolbar"><select aria-label="Decision type" value={filter} onChange={e=>update({type:e.target.value,id:null})}><option value="all">All decisions</option><option value="review">Commitments</option><option value="clarify">Follow-ups</option></select></div>
+  {current&&<div className="pl-choice-picker"><select aria-label="Choose decision" value={current.id} onChange={e=>update({id:e.target.value})}>{list.map(o=><option key={o.id} value={o.id}>{o.supplier} · {o.id}</option>)}</select></div>}
   <div className="pl-choices">{list.map(o=><button key={o.id} aria-pressed={current===o} onClick={()=>update({id:o.id})}><b>{o.supplier}</b><small>{o.id} · {o.status==="review"?"Commitment":"Follow-up"}</small></button>)}</div>
   {!list.length&&<Empty title="No decisions pending"/>}
   </section>
@@ -87,7 +88,9 @@ export function Messages(){
  <div className="pl-tabs pl-inbox-tabs">{tabs.map(([key,label])=><button key={key} aria-pressed={channel===key} onClick={()=>update({channel:key,id:null})}>{label}{key==="unlinked"&&<span>{data.unmatched.length}</span>}</button>)}</div>
  {channel==="unlinked"?<div className="pl-stack">{data.unmatched.map(m=><Match key={m.id} message={m}/>)}{!data.unmatched.length&&<Empty title="All messages matched"/>}</div>:!current?<section className="pl-panel"><Empty title="No messages in this view"><button className="pl-link" onClick={()=>update({channel:"all"})}>View all threads</button></Empty></section>:
  <div className="pl-duo">
-  <section className="pl-panel pl-select-list"><div className="pl-choices">{threads.map(o=><button key={o.id} aria-pressed={current===o} onClick={()=>update({id:o.id})}><b>{o.supplier}</b><small>{o.id} · {o.messages.length} messages</small><p>{channel==="draft"?o.draft:o.messages.at(-1)?.text}</p></button>)}</div></section>
+  <section className="pl-panel pl-select-list">
+  <div className="pl-choice-picker"><select aria-label="Choose conversation" value={current.id} onChange={e=>update({id:e.target.value})}>{threads.map(o=><option key={o.id} value={o.id}>{o.supplier} · {o.id}</option>)}</select></div>
+  <div className="pl-choices">{threads.map(o=><button key={o.id} aria-pressed={current===o} onClick={()=>update({id:o.id})}><b>{o.supplier}</b><small>{o.id} · {o.messages.length} messages</small><p>{channel==="draft"?o.draft:o.messages.at(-1)?.text}</p></button>)}</div></section>
   <section className="pl-card">
    <div className="pl-between"><h2>{current.supplier}</h2><OpenOrder o={current}/></div>
    {current.draft&&<div className="pl-letter"><b>Proposed follow-up</b><p>{current.draft}</p><Link className="pl-link" href={orderHref(current)}>Review order <ArrowRight/></Link></div>}
@@ -117,7 +120,7 @@ function Contact({s}:{s:Supplier}){
   <label className="pl-checkbox"><input type="checkbox" checked={optOut} disabled={!editable||!s.verified} onChange={e=>block(e.target.checked)}/>Opt out of all communications</label>
   {editable&&changed&&<div className="pl-buttons"><button disabled={pending} className="pl-btn primary" onClick={()=>apply({type:"contact",name:s.name,voiceConsent:consent,optedOut:optOut},"Preferences saved")}><Check/>Save preferences</button></div>}
   </section>
-  <section className="pl-card"><div className="pl-between"><h2>Related orders</h2><span className={"pl-pill "+(late.length?"warn":"good")}>{late.length} overdue actions</span></div>
+  <section className="pl-card"><div className="pl-between"><h2>Related orders</h2><span className={"pl-pill "+(late.length?"warn":"good")}>{late.length} overdue {late.length===1?"action":"actions"}</span></div>
   {orders.map(o=><div className="pl-supplier-order" key={o.id}><div className="pl-between"><OpenOrder o={o}/><Status order={o}/></div><b>{o.item} · {number(o.quantity)} units</b>
     <p>{summarize(o).promised} promised by {formatDate(o.needBy)} · {o.received} received</p>
     {!!o.splits.length&&<div>{o.splits.map(split=><small key={split.id}>{split.quantity} on {formatDate(split.date)} · {split.accepted?"Accepted":split.certainty==="confirmed"?"Proposal":"Tentative"}</small>)}</div>}
@@ -136,6 +139,7 @@ export function Suppliers(){
  <div className="pl-duo">
   <section className="pl-panel pl-select-list">
   <div className="pl-toolbar"><label className="pl-filter"><Search/><input value={q} placeholder="Search suppliers" aria-label="Search suppliers" onChange={e=>update({q:e.target.value,name:null})}/></label></div>
+  {current&&<div className="pl-choice-picker"><select aria-label="Choose supplier" value={current.name} onChange={e=>update({name:e.target.value})}>{list.map(s=><option key={s.name} value={s.name}>{s.name} · {s.city}</option>)}</select></div>}
   <div className="pl-choices">{list.map(s=><button key={s.name} aria-pressed={s===current} onClick={()=>update({name:s.name})}><b>{s.name}</b><small>{s.city} · {s.optedOut?"Opted out":s.verified?s.contact:"Unverified"}</small></button>)}</div>
   {!current&&<Empty title="No matching suppliers"/>}
   </section>
