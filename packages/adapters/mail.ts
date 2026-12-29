@@ -14,13 +14,10 @@ export function mailMode(tenant:string):MailMode {
 export const idempotency=(tenant:string,outboxId:string)=>
   createHash('sha256').update(JSON.stringify([tenant,outboxId])).digest('hex')
 
-export const deliver:Mailer=async(msg,key,mode)=>{
-  if (mode==='Simulated') return {status:'sent',receipt:'simulation-'+key}
-  if (msg.channel!=='email') return {status:'failed',detail:'Only email can leave the sandbox.'}
-  const subject='Delivery clarification · '+msg.orderId
-  if (mode==='Test') {
+export async function capture(msg:Outbound,key:string,port=1025):Promise<Result> {
+    const subject='Delivery clarification · '+msg.orderId
     const { createTransport }=await import('nodemailer')
-    const smtp=createTransport({host:'127.0.0.1', port:1025, secure:false, ignoreTLS:true,
+    const smtp=createTransport({host:'127.0.0.1',port,secure:false,ignoreTLS:true,
       connectionTimeout:3000,greetingTimeout:3000,socketTimeout:5000,disableFileAccess:true,disableUrlAccess:true})
     try {
       const result=await smtp.sendMail({from:'buyer@procurement.example',to:msg.to,subject,text:msg.text,
@@ -31,7 +28,15 @@ export const deliver:Mailer=async(msg,key,mode)=>{
         return {status:'failed',detail:'Local Mailpit SMTP could not be reached.',retryable:true}
       return {status:'uncertain',detail:'Inspect Mailpit for the message before retrying.'}
     }
-  }
+}
+
+export const deliver:Mailer=async(msg,key,mode)=>{
+  if (mode==='Simulated') return {status:'sent',receipt:'simulation-'+key}
+  if (msg.channel!=='email') return {status:'failed',detail:'Only email can leave the sandbox.'}
+  if (mode==='Test') return capture(msg,key)
+  if (process.env.NODE_ENV!=='production' || process.env.PACT_MAIL!=='resend' || !process.env.PACT_LIVE_WORKSPACE)
+    return {status:'failed',detail:'Live delivery is disabled.'}
+  const subject='Delivery clarification · '+msg.orderId
   const to=msg.to.toLowerCase()
   const allowed=(process.env.PACT_ALLOWED_EMAILS || '').split(',').map(v=>v.trim().toLowerCase())
   if (!allowed.includes(to) || !/^[^\s,;<>@]+@[^\s,;<>@]+\.[a-z]{2,}$/i.test(to)
