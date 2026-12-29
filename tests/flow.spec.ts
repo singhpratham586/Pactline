@@ -118,3 +118,17 @@ test('Interactive diagram, freight scenes, selectable routes and sign-in',async(
   await byButton(p,'Continue to demo').click()
   await expect(p.locator('.pl-queue-item').first()).toBeVisible()
 })
+
+test('Demo links never present private orders as a simulation',async({page:p})=>{
+  await p.route('**/api/state',async route=>{
+    const response=await route.fetch()
+    const state=await response.json()
+    await route.fulfill({response,json:{...state,isDemo:false,role:'buyer'}})
+  })
+  await p.goto('/')
+  await p.getByRole('link',{name:'Open demo',exact:true}).click()
+  await expect(byButton(p,'Sign out and open demo')).toBeVisible()
+  await expect(p.locator('.pl-queue-item')).toHaveCount(0)
+  await byButton(p,'Sign out and open demo').click()
+  await expect(p.locator('.pl-queue-item').first()).toBeVisible()
+})

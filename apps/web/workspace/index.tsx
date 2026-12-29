@@ -89,6 +89,15 @@ export default function Workspace(){
   if(ok){dismiss();notify(action==="reset"?"Demo reset to 14 September":action==="attachments"?"Document added":action==="replay"?"Job queued for replay":"Workspace updated")}
   return ok
  }
+ if(!data.isDemo&&new URLSearchParams(window.location.search).has("demo")){
+  return <main className="pl pl-load"><Brand/>
+   <h1>Open the sandbox?</h1>
+   <p>You’re signed in to a private workspace. Sign out to use the simulated orders.</p>
+   {msg&&<ErrorNote>{msg}</ErrorNote>}
+   <button className="pl-btn primary" disabled={busy} onClick={()=>changeSession("logout")}>Sign out and open demo</button>
+   <Link href="/">Back to overview</Link>
+  </main>
+ }
  const allowed=data.role!=="auditor"&&!offline
  const demo=data.isDemo
  const queue=data.orders.filter(o=>["review","clarify"].includes(o.status))
