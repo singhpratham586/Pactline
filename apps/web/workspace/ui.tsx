@@ -3,7 +3,7 @@ import { AlertCircle, Check, X, Inbox } from "lucide-react"
 import { useReducedMotion } from "framer-motion"
 import type {State, Order, Command} from "../../../packages/contracts"
 
-export type Session=State & {jobs?:{id:string;orderId:string;status:string;attempts:number;detail:string}[]; isDemo:boolean; role:"demo"|"admin"|"buyer"|"approver"|"auditor"; workspaceId:string; actorName:string; integrationMode:{email:string;voice:string;model:string}}
+export type Session=State & {attachments?:{id:string;orderId:string;messageId:string;name:string;size:number}[]; jobs?:{id:string;orderId:string;status:string;attempts:number;detail:string}[]; isDemo:boolean; role:"demo"|"admin"|"buyer"|"approver"|"auditor"; workspaceId:string; actorName:string; integrationMode:{email:string;voice:string;model:string}}
 export interface Desk {
   data: Session
   error:string

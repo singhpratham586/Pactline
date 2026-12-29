@@ -1,6 +1,6 @@
 import {useState} from "react"
 import Link from "next/link"
-import {ArrowRight, Check, CircleCheck, Clock3, FileText, Link2, Mail, Phone, RefreshCw, RotateCcw, Search, ShieldCheck, Video} from "lucide-react"
+import {Download, Paperclip, ArrowRight, Check, CircleCheck, Clock3, FileText, Link2, Mail, Phone, RefreshCw, RotateCcw, Search, ShieldCheck, Video} from "lucide-react"
 import {can,formatDate,summarize,today,type Message,type Supplier,type Order} from "../../../packages/domain"
 import {Correction,Evidence,Quote,Review} from "./detail"
 import {Avatar,Empty,Intro,Status,number,orderHref,shortStamp,useDesk,useFilters} from "./ui"
@@ -45,12 +45,40 @@ function Match({message:m}:{message:Message}){
   </>}
  </section>
 }
+function Attachments({o,message:m}:{o:Order;message:Message}){
+ const {data,allowed,changeSession,pending}=useDesk()
+ const [status,report]=useState("")
+ const items=(data.attachments||[]).filter(a=>a.orderId===o.id&&a.messageId===m.id)
+ const canUpload=allowed&&["admin","buyer","demo"].includes(data.role)
+ if(!items.length&&!canUpload)return null
+ return <div className="pl-attachments">
+ {items.map(a=><a key={a.id} className="pl-link" href={"/api/attachments/"+encodeURIComponent(a.id)} download={a.name}><Download/> {a.name} · {a.size} B</a>)}
+ {canUpload&&<details><summary><Paperclip/> Attach document</summary>
+ <small>Plain text only, up to 64 KB. Attachments are stored as notes and excluded from extraction.</small>
+ <input type="file" aria-label={"Attach text to "+m.id} accept=".txt,text/plain" disabled={pending} onChange={async e=>{
+   const input=e.currentTarget
+   const f=input.files?.[0]
+   report("")
+   if(!f)return
+   input.value=""
+   if(!f.name.toLowerCase().endsWith(".txt")||f.size>65536||!f.size){report("Choose a non-empty .txt file up to 64 KB.");return}
+   try{
+    const text=new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer())
+    const ok=await changeSession("attachments",{version:data.version,orderId:o.id,messageId:m.id,name:f.name,text})
+    if(ok)input.closest("details")?.removeAttribute("open")
+    else report("File could not be saved. Check the workspace error.")
+   }catch{report("The file must contain UTF-8 text.")}
+ }}/>
+ {status&&<p className="pl-error-text" role="alert">{status}</p>}
+ </details>}
+ </div>
+}
 export function Messages(){
  const {data,allowed}=useDesk()
  const {params,update}=useFilters()
  const [edit,show]=useState(false)
  const channel=params.get("channel")||"all"
- const threads=data.orders.filter(o=>channel==="all"?o.messages.length>0:channel==="draft"?!!o.draft:o.messages.some(m=>m.channel===channel)).sort((a,b)=>(b.messages.at(-1)?.at||"").localeCompare(a.messages.at(-1)?.at||""))
+ const threads=data.orders.filter(o=>channel==="all"?o.messages.length>0:channel==="draft"?!!o.draft:channel==="document"?data.attachments?.some(a=>a.orderId===o.id):o.messages.some(m=>m.channel===channel)).sort((a,b)=>(b.messages.at(-1)?.at||"").localeCompare(a.messages.at(-1)?.at||""))
  const current=threads.find(o=>o.id===params.get("id"))||threads[0]
  const icons={email:Mail,voice:Phone,meeting:Video,document:FileText}
  const tabs=[["all","Threads"],["unlinked","Unmatched"],["voice","Calls"],["meeting","Meetings"],["document","Documents"],["draft","Drafts"]]
@@ -63,9 +91,9 @@ export function Messages(){
   <section className="pl-card">
    <div className="pl-between"><h2>{current.supplier}</h2><OpenOrder o={current}/></div>
    {current.draft&&<div className="pl-letter"><b>Proposed follow-up</b><p>{current.draft}</p><Link className="pl-link" href={orderHref(current)}>Review order <ArrowRight/></Link></div>}
-   {current.messages.filter(m=>["all","draft"].includes(channel)||m.channel===channel).slice().reverse().map(m=>{
+   {current.messages.filter(m=>["all","draft"].includes(channel)||m.channel===channel||(channel==="document"&&data.attachments?.some(a=>a.orderId===current.id&&a.messageId===m.id))).slice().reverse().map(m=>{
     const Icon=icons[m.channel]
-    return <div className="pl-letter" key={m.id}><div className="pl-line"><Icon/><span><b>{m.from}</b><small>{m.direction} · {shortStamp(m.at)} IST</small></span></div><Quote message={m}/></div>
+    return <div className="pl-letter" key={m.id}><div className="pl-line"><Icon/><span><b>{m.from}</b><small>{m.direction} · {shortStamp(m.at)} IST</small></span></div><Quote message={m}/><Attachments o={current} message={m}/></div>
    })}
    {current.status!=="closed"&&!!current.messages.some(m=>m.direction==="inbound")&&can(data.role,"correct")&&<button className="pl-btn" disabled={!allowed} onClick={()=>show(true)}>Correct extraction</button>}
    {edit&&<Correction order={current} close={()=>show(false)}/>}

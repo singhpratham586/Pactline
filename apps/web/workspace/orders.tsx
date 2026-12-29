@@ -38,7 +38,7 @@ export function Import({close,error}:{close:()=>void;error:ReactNode}){
    const check=orderSchema.safeParse({...values,quantity:/^\d+$/.test(values.quantity)?Number(values.quantity):NaN})
    let issue=""
    if(row.length!==headers.length)issue="Column count differs"
-   else if(!check.success)issue=check.error.issues.map(e=>e.path[0]+": "+e.message).join(" · ")
+   else if(!check.success)issue=check.error.issues.map(e=>String(e.path[0])+": "+e.message).join(" · ")
    else if(loaded.has(values.id.toUpperCase()))issue="Duplicate · skipped"
    else{valid.push(check.data);loaded.add(values.id.toUpperCase())}
    return <tr key={i}><td>{i+2}</td><td>{values.id}</td><td>{values.supplier}<small>{values.item}</small></td><td>{values.quantity}</td><td>{values.due}<small>{values.needBy}</small></td><td>{values.owner}</td><td>{issue?<span className="pl-error-text">{issue}</span>:<span className="pl-pill good">Ready</span>}</td></tr>
@@ -53,7 +53,7 @@ export function Import({close,error}:{close:()=>void;error:ReactNode}){
    if(f.size>1_000_000||!f.name.toLowerCase().endsWith(".csv")){fill("");warn("Choose a .csv file no larger than 1 MB.");return}
    try{fill(await f.text())}catch{fill("");warn("This file could not be read. Try another CSV.")}
  }}/>
- <details open={!csv}><summary>Paste CSV data</summary><textarea aria-label="CSV data" placeholder={template} value={csv} onChange={e=>fill(e.target.value)}/></details>
+ <details><summary>Paste CSV data</summary><textarea aria-label="CSV data" placeholder={template} value={csv} onChange={e=>fill(e.target.value)}/></details>
  {(problem||parseError)&&<ErrorNote>{problem||parseError}</ErrorNote>}
  {headers.length>0&&!parseError&&<>
  <h3>Map columns</h3>

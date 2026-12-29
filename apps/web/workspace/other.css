@@ -28,3 +28,9 @@
 .pl .pl-event>div:first-child{flex-direction:row-reverse;justify-content:space-between;color:var(--muted);font-size:12px}
 .pl .pl-inbox-tabs button span{display:block}
 }
+
+.pl .pl-attachments{display:grid;gap:8px}
+.pl .pl-attachments details{padding-top:10px}
+.pl .pl-attachments small{margin:8px 0}
+.pl .pl-attachments summary svg{width:14px;height:14px}
+.pl .pl-attachments summary{font-size:12px;color:var(--muted)}

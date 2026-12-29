@@ -84,7 +84,7 @@ export default function Workspace(){
  }
  const changeSession:Desk["changeSession"]=async(action,body)=>{
   const ok=await request(action,body)
-  if(ok){dismiss();notify(action==="reset"?"Demo reset to 14 September":"Workspace updated")}
+  if(ok){dismiss();notify(action==="reset"?"Demo reset to 14 September":action==="attachments"?"Document added":action==="replay"?"Job queued for replay":"Workspace updated")}
   return ok
  }
  const allowed=data.role!=="auditor"&&!offline
