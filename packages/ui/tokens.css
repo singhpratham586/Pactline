@@ -1,0 +1,35 @@
+:root {
+  --ink: #10283f;
+  --muted: #5b7083;
+  --line: #dde5ec;
+  --blue: #1164cd;
+  --canvas: #f5f8fb;
+  --accent: #0d8268;
+  --surface: #fff;
+  --ocean: #041c36;
+  --lime: #d1fb61;
+  --ice: #bbdaed;
+  --amber: #ffbc69;
+  --warning: #874600;
+  --danger: #a32929;
+  --font-sans:'Geist Variable', 'Segoe UI', Arial, sans-serif;
+  --font-mono:'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --unit:4px;
+  --radius:10px;
+  --quick:180ms;
+  --gutter:clamp(24px,5.55vw,120px);
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--canvas); font:16px/1.5 var(--font-sans); color:var(--ink); -webkit-font-smoothing:antialiased }
+h1,h2,h3,h4,p,figure,blockquote { margin:0 }
+a { color:inherit; text-decoration:none }
+button,input,select,textarea { font:inherit; color:inherit }
+button { padding:0; border:0; background:none; cursor:pointer }
+button:disabled { cursor:not-allowed }
+svg { flex-shrink:0; vertical-align:middle }
+:focus-visible { outline:3px solid #3aa8f6;outline-offset:4px }
+.identity { display:inline-flex;gap:.33em;align-items:center;line-height:1;font-size:1.55rem;letter-spacing:-.055em;font-weight:660;white-space:nowrap }
+.identity svg { width:1.18em;height:1.18em;overflow:visible }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important }
+}
