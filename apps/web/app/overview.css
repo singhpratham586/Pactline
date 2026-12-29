@@ -4,9 +4,10 @@
 .hero{position:relative;isolation:isolate;color:white;height:100svh;min-height:max(720px,53vw);max-height:78vw;background:#041b39;display:flex;align-items:center;padding:90px var(--margin) 82px}
 .photo-frame,.hero-parallax,.scenic,.shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .photo-frame{overflow:hidden;z-index:-3}
-.hero-parallax{transform-origin:72% 42%}
-.scenic{object-fit:cover;object-position:69% 50%;opacity:0;transition:opacity 1s ease,scale 1.4s ease;scale:1.05}
+.hero-parallax{transform-origin:72% 42%;top:5%;height:95%;mask-image:linear-gradient(transparent,#000 12%)}
+.scenic{object-fit:cover;object-position:70% 18%;opacity:0;transition:opacity 1s ease,scale 1.4s ease;scale:1.05}
 .scenic.current{opacity:1;scale:1}
+.hero:has(img[src="/air.webp"].current) .shade{background:linear-gradient(90deg,#01172de8 10%,#01172dbf 42%,transparent 69%),linear-gradient(#01172d80,transparent 26%,transparent 68%,#01172d94)}
 .shade{background:linear-gradient(180deg,rgba(1,12,27,.48),transparent 24%,transparent 74%,rgba(0,14,34,.64)),linear-gradient(90deg,rgba(0,18,40,.43),rgba(0,18,40,.13) 43%,transparent 67%);z-index:-2}
 .masthead,.hero-base{position:absolute;inset:0 var(--margin) auto;display:flex;align-items:center;justify-content:space-between}
 .masthead{height:96px;font-weight:480;font-size:15px;z-index:3}
@@ -35,7 +36,7 @@
 .signal{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 5px #ceff6426;position:relative}
 .signal:before,.beacon button:before{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--lime);animation:radiate 2.7s ease-out infinite}
 @keyframes radiate{0%{transform:scale(.75);opacity:.9}75%,100%{transform:scale(1.8);opacity:0}}
-.hero h1{font-size:clamp(68px,min(6.54vw,10.8vh),125px);font-weight:540;letter-spacing:-.064em;line-height:1.005;margin:28px 0 24px -.045em}
+.hero h1{font-size:clamp(68px,min(6.54vw,10.8vh),125px);font-weight:510;letter-spacing:-.052em;line-height:1.005;margin:28px 0 24px -.045em}
 .hero h1 span{color:var(--lime)}
 .hero-copy p{width:min(32em,40vw);max-width:550px;font-size:clamp(17px,1.3vw,22px);font-weight:400;letter-spacing:-.012em;line-height:1.55;color:#deecfb;text-wrap:pretty}
 .hero-buttons{gap:15px;margin-top:36px}
@@ -55,11 +56,11 @@
 .beacon button:before{border-color:white;inset:0}
 .beacon button:focus-visible{outline:3px solid var(--lime)}
 .beacon i{width:12px;height:12px;border-radius:50%;background:white;box-shadow:0 0 12px #fffb}
-.sample-heading{gap:11px;text-align:left;width:100%}
+.sample-heading{gap:8px;text-align:left;width:100%}
 .package-mark{width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffff33;border-radius:11px;background:#ffffff12}
 .sample-title{display:flex;flex-direction:column;gap:2px}
 .sample-title strong{font-size:16px;letter-spacing:-.015em;font-weight:600;line-height:1.25}
-.sample-title>span{font-size:13px;color:#dae8f8}
+.sample-title>span{font-size:12.5px;color:#dae8f8;white-space:nowrap}
 .sample-title>span span{padding:0 2px}
 .sample-heading>svg{transition:transform .25s}
 .sample-heading:hover>svg{transform:translate(2px,-2px)}
@@ -114,7 +115,7 @@ body:has(dialog[open]){overflow:hidden}
   .hero-copy p{width:47vw}
   .hero-buttons{gap:10px}
   .hero-buttons .pill{font-size:14px;padding:0 16px;gap:8px;height:50px}
-  .glass-order{bottom:18%;width:272px;padding:15px 14px 12px}
+  .sample-heading{gap:7px}.sample-title>span{font-size:12px}.glass-order{bottom:18%;width:285px;padding:15px 14px 12px}
   .beacon{height:calc(34% - 90px);bottom:calc(18% + 90px);width:4%;transform:skewX(22deg)}
   .beacon button{transform:skewX(-22deg)}
   .scenic{object-position:68% center}
@@ -133,7 +134,8 @@ body:has(dialog[open]){overflow:hidden}
   .photo-frame{top:auto;bottom:0;height:58%;mask-image:linear-gradient(transparent,black 22%)}
   .shade{background:linear-gradient(to bottom,#02142c70,transparent 25%,#021933aa 47%,transparent 65%,#001327bb)}
   .hero-parallax .scenic{object-position:80% center}
-  .glass-order{right:auto;left:var(--margin);width:282px;bottom:11%;padding:15px 17px 11px}
+  .hero:has(img[src="/air.webp"].current) .shade{background:linear-gradient(#02142c80,#02142c61 48%,transparent 66%,#001327bf)}
+  .glass-order{right:auto;left:var(--margin);width:min(296px,86vw);bottom:11%;padding:15px 17px 11px}
   .beacon{height:calc(27% - 95px);bottom:calc(11% + 95px);width:5%;transform:skewX(-32deg);left:59%;border-left:1px solid white;border-right:none}
   .beacon button{transform:skewX(32deg);left:auto;right:-19px}
   .hero-base{bottom:3%}
