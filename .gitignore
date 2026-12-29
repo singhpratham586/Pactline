@@ -1,0 +1,14 @@
+node_modules/
+.next/
+dist/
+.pactline/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+playwright-report/
+test-results/
+.pnpm-store/
+*.log
+coverage/
+.DS_Store
