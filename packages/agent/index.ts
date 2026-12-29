@@ -55,6 +55,7 @@ export function extract(text:string, c:Context):Proposal {
       continue
     }
     const qtys = [...quote.matchAll(units)]
+    if (!qtys.length) qtys.push(...quote.matchAll(/\bremaining\s+(\d{1,9})\s+(?=may|will|might|should|could|can|are|is)/gi))
     const dates = quote.match(civilDate) || []
     const ships = shipping.test(quote)
     const arrives = delivery.test(quote)

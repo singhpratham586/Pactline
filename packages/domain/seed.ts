@@ -1,4 +1,5 @@
 import type {Order,OrderInput,State,Supplier} from '../contracts'
+import { brand } from '../ui/brand'
 
 export const SAMPLE_REPLY = 'We’ll deliver 300 housings on 16 September. The remaining 200 may arrive on 21 September. I’ll confirm tomorrow.'
 export const DEMO_CLOCK = '2026-09-14T04:30:00.000Z'
@@ -7,7 +8,7 @@ export const newOrder = (input: OrderInput): Order => ({
   ...input, version:1, lineId: input.id+'-1', thread:'thread-'+input.id, received:0, cancelled:0,
   status:'clarify', reason:'No delivery date confirmed',nextAction:'Review follow-up',deadline:input.due,
   splits:[], revisions:[], messages:[], receipts:[], approvals:[], attempts:0, followUp:null, meeting:null,
-  erpVersion:1, erpReceived:0, draft: `Please confirm the quantity and delivery date for ${input.quantity} ${input.item.toLowerCase()} on ${input.id}.`
+  erpVersion:1, erpReceived:0, draft: `Please confirm the quantity and delivery date for ${input.quantity} ${input.item.toLowerCase()} on ${input.id}.\n\n${brand.signature}`
 })
 
 export const SAMPLE_ORDER:Order = {
@@ -26,7 +27,7 @@ export const SAMPLE_ORDER:Order = {
     {id:'split-2',lineId:'PO-10482-1',unit:'ea',received:0,messageId:'mail-2',timezone:'Asia/Kolkata',event:'delivery',
       quantity:200,date:'2026-09-21',certainty:'tentative',accepted:false,quote:'The remaining 200 may arrive on 21 September.'}
   ],
-  draft:'Hi Arjun, can you confirm whether the remaining 200 housings for PO-10482 can arrive by 17 September? If not, please confirm the earliest delivery date. Thank you.'
+  draft:'Hi Arjun, can you confirm whether the remaining 200 housings for PO-10482 can arrive by 17 September? If not, please confirm the earliest delivery date. Thank you.\n\n'+brand.signature
 }
 
 export function supplier(name:string, city='Unknown', lat=0, lon=0, timezone='Asia/Kolkata', contact='', email=''):Supplier {
@@ -83,7 +84,7 @@ export function seed(): State {
   return {
     version:1, now:DEMO_CLOCK,orders:[structuredClone(SAMPLE_ORDER), ...additionalOrders()],
     suppliers:structuredClone(suppliers), outbox:[], seen:['mail-2'],
-    settings:{maxAttempts:2,escalationOwner:'Maya Rao',retentionDays:90},
+    settings:{maxAttempts:2,escalationOwner:'Leah Kim',retentionDays:90},
     unmatched:[{id:'unlinked-1',text:'We will deliver 120 units on 18 September.',at:'2026-09-14T04:15:00.000Z',
       direction:'inbound',channel:'email',from:suppliers[1].email,thread:'unknown'}],
     events:[
