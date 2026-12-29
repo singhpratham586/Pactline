@@ -95,7 +95,7 @@ export default function Workspace(){
  const apiError=msg&&<div className="pl-note error" role="alert">{msg}<button onClick={()=>{dismiss();refresh()}}>Reload</button><button aria-label="Dismiss error" onClick={()=>setMsg("")}><X/></button></div>
  const title=nav.find(([id])=>id===area)?.[1]
  const content=area==="today"?<Today/>:area==="orders"?orderId?(detail?<Detail key={detail.id} order={detail}/>:<Empty title="Order not found"><Link href="/app/orders">View orders</Link></Empty>):<Orders/>:area==="inbox"?<Messages/>:area==="approvals"?<Approvals/>:area==="suppliers"?<Suppliers/>:area==="activity"?<Activity/>:area==="settings"?<Preferences/>:<Empty title="Page not found"><Link href="/app/today">Return to Today</Link></Empty>
- return <WorkspaceContext.Provider value={{data,pending:busy,allowed,apply,changeSession,refresh,show,notify}}>
+ return <WorkspaceContext.Provider value={{data,error:msg,pending:busy,allowed,apply,changeSession,refresh,show,notify}}>
  <div className="pl">
  <a href="#pl-main" className="pl-skip">Skip navigation</a>
  {open&&<button className="pl-scrim" aria-label="Close navigation" onClick={()=>toggle(false)}/>}
