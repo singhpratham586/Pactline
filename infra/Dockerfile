@@ -1,7 +1,7 @@
 FROM node:22-bookworm-slim
 WORKDIR /srv/app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
-    && rm -rf /var/lib/apt/lists/* && npm install --global pnpm@11.25.0
+    && rm -rf /var/lib/apt/lists/* && npm install --global pnpm@10.11.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY apps/web/package.json apps/web/
 COPY infra/schema.prisma infra/

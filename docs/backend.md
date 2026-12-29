@@ -26,8 +26,9 @@ The Nest host listens on 127.0.0.1 port 3101 by default. The usual Next port is 
 1. Copy `.env.example` to `.env` at the project root. Set `PACT_STORAGE=postgres`, `PACT_MAIL=mailpit` and `REDIS_URL=redis://127.0.0.1:6379`. Leave the bundled local database URL unchanged. Keep one active entry per key.
 2. Copy the same configuration into `apps/web/.env.local` for Next, or inject environment variables into all processes. The CLI, Nest and worker read the root file. Keep secrets out of source control.
 3. Start Docker, then run `node infra/setup.mjs --services`. It checks the local database target before starting PostgreSQL, Redis and Mailpit. Use `--installed` to keep existing dependencies.
-4. Start `pnpm worker` and `pnpm dev` in separate terminals. Approve a clarification in the demo, then inspect [Mailpit](http://127.0.0.1:8025). This opt-in test mode opens an SMTP connection to loopback port 1025. Use a dedicated local capture service with forwarding disabled. [Nodemailer transport](https://nodemailer.com/smtp).
-5. Stop local services with `docker compose -f infra/compose.yaml down`. Persistent volumes remain.
+4. Before starting a separate worker, run `node --import tsx infra/verify-services.ts` against the bundled local services. It attempts two concurrent PostgreSQL writes at the same revision, checks that one commits, starts a short-lived queue processor and delivers one approved fixture to local SMTP. It removes its test workspace on exit.
+5. Start `pnpm worker` and `pnpm dev` in separate terminals. Approve a clarification in the demo, then inspect [Mailpit](http://127.0.0.1:8025). This opt-in test mode opens an SMTP connection to loopback port 1025. Use a dedicated local capture service with forwarding disabled. [Nodemailer transport](https://nodemailer.com/smtp).
+6. Stop local services with `docker compose -f infra/compose.yaml down`. Persistent volumes remain.
 
 Equivalent individual commands after configuring the environment:
 
