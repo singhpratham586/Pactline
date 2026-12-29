@@ -1,6 +1,5 @@
 import { mkdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { createRequire } from 'node:module'
+import { basename, dirname, resolve } from 'node:path'
 import type { Actor, State } from '../../packages/contracts'
 
 export type Delivery = {
@@ -36,7 +35,7 @@ const decode = (row?:SessionRow): Session|null => row ? {...row, actor:JSON.pars
 
 // Keep the optional native database and queue clients outside the Next.js client bundle.
 export function runtimeModule(id:string) {
-  return createRequire(resolve(process.cwd(), 'package.json'))(id)
+  return process.getBuiltinModule('node:module').createRequire(resolve(process.cwd(), 'package.json'))(id)
 }
 
 export function sqlite(path:string): Store {
@@ -118,6 +117,7 @@ export function postgres(): Store {
 
 const globals = globalThis as typeof globalThis & { coordinationStore?:Store }
 export function database() {
+  const root=basename(process.cwd())==='web' ? resolve('../..') : process.cwd()
   return globals.coordinationStore ??= process.env.PACT_STORAGE==='postgres'
-    ? postgres() : sqlite(resolve(process.env.PACT_DB || '.pactline/demo.sqlite'))
+    ? postgres() : sqlite(resolve(root,process.env.PACT_DB || '.pactline/demo.sqlite'))
 }
