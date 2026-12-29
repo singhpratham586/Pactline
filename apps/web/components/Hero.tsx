@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Menu, Play, X } from 'lucide-react'
+import { Atmosphere } from './Atmosphere'
 import { Brand } from './Brand'
 import { OrderSample } from './OrderSample'
 import { brand } from '../../../packages/ui/brand'
@@ -33,6 +34,7 @@ export function Hero() {
       </div>
     </div>
     <div className="shade"/>
+    <Atmosphere/>
     <header className="masthead">
       <a href="#top" aria-label={brand.name+' home'}><Brand/></a>
       <nav aria-label="Main">{menuLinks.map(([label,url])=><a key={label} href={url}>{label}</a>)}</nav>
