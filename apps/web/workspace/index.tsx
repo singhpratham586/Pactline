@@ -93,7 +93,7 @@ export default function Workspace(){
  const demo=data.isDemo
  const queue=data.orders.filter(o=>["review","clarify"].includes(o.status))
  const matches=data.orders.filter(o=>[o.id,o.supplier,o.item].join(" ").toLowerCase().includes(term.trim().toLowerCase()))
- const detail=data.orders.find(o=>o.id===decodeURIComponent(orderId||""))
+ const detail=data.orders.find(o=>encodeURIComponent(o.id)===orderId)
  const apiError=msg&&<div className="pl-note error" role="alert">{msg}<button onClick={()=>{dismiss();refresh()}}>Reload</button><button aria-label="Dismiss error" onClick={()=>setMsg("")}><X/></button></div>
  const content=area==="today"?<Today/>:area==="orders"?orderId?(detail?<Detail key={detail.id} order={detail}/>:<Empty title="Order not found"><Link href="/app/orders">View orders</Link></Empty>):<Orders/>:area==="inbox"?<Messages/>:area==="approvals"?<Approvals/>:area==="suppliers"?<Suppliers/>:area==="activity"?<Activity/>:area==="settings"?<Preferences/>:<Empty title="Page not found"><Link href="/app/today">Return to Today</Link></Empty>
  return <WorkspaceContext.Provider value={{data,error:msg,pending:busy,allowed,apply,changeSession,refresh,show,notify}}>
@@ -120,7 +120,7 @@ export default function Workspace(){
   {!demo&&<button className="pl-btn" onClick={()=>show("switch")}>Switch workspace</button>}
   </div>
  </header>
- <main id="pl-main" className="pl-main" tabIndex={-1}>
+ <main id="pl-main" key={data.workspaceId+data.role} className="pl-main" tabIndex={-1}>
  {offline&&<div className="pl-note error"><WifiOff/>You’re offline. Reconnect and reload before making changes.</div>}
  {data.role==="auditor"&&<div className="pl-note"><ShieldCheck/>Auditor view is read-only. <button onClick={()=>show("switch")}>Switch role</button></div>}
  {!modal&&apiError}

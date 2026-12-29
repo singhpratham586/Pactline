@@ -34,6 +34,14 @@ function Feed(){
  const [n,show]=useState(0)
  const reduced=useReducedMotion()
  useEffect(()=>{
+   if(!playing)return
+   const timer=setInterval(()=>{
+     if(document.visibilityState==="visible"&&navigator.onLine&&!document.querySelector("dialog[open]"))refresh()
+   },30000)
+   return ()=>clearInterval(timer)
+ },[refresh,playing])
+ useEffect(()=>show(0),[data.events[0]?.id])
+ useEffect(()=>{
    if(!playing||reduced)return
    const timer=setInterval(()=>{if(document.visibilityState==="visible")show(i=>i+1)},5200)
    return ()=>clearInterval(timer)

@@ -58,7 +58,7 @@ export function Import({close,error}:{close:()=>void;error:ReactNode}){
  {headers.length>0&&!parseError&&<>
  <h3>Map columns</h3>
  <div className="pl-mapping">{fields.map(([key,label])=><label key={key}>{label}
- <select value={mapping[key]} onChange={e=>map({...mapping,[key]:Number(e.target.value)})}><option value={-1}>Choose field</option>{headers.map((h,i)=><option key={i} value={i}>{h||"Column "+(i+1)}</option>)}</select>
+ <select aria-label={label} value={mapping[key]} onChange={e=>map({...mapping,[key]:Number(e.target.value)})}><option value={-1}>Choose field</option>{headers.map((h,i)=><option key={i} value={i}>{h||"Column "+(i+1)}</option>)}</select>
  </label>)}</div>
  {!ready?<small>Choose a different column for each field.</small>:<>
  <div className="pl-between"><h3>Preview</h3><small>{valid.length} ready · {rows.length-valid.length} skipped</small></div>
