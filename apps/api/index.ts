@@ -6,6 +6,7 @@ import {mailMode} from '../../packages/adapters/mail'
 import {database,type Session,type Snapshot,type Store} from './store'
 import {ApiError,body,guard,issue,loadSession,login,newDemo,verifyInbound,workspace} from './access'
 import {enqueue,dispatch,replay} from '../worker/outbox'
+import {attach,download} from './attachments'
 
 type Context={s:Session;ws:Snapshot}
 const stale=()=>new ApiError(409,'This workspace changed. Your action was not applied.')
@@ -18,6 +19,7 @@ function present({s,ws}:Context) {
   const isDemo=ws.expires!==null
   return {
     ...ws.data.state, workspaceId:ws.id, actorName:s.actor.name, role:s.actor.role, isDemo,
+    attachments:(ws.data.attachments || []).map(({id,name,size,orderId,messageId})=>({id,name,size,orderId,messageId})),
     integrationMode:{email:mailMode(ws.id),voice:'Simulated',model:!isDemo && configuredModel()?'Test':'Deterministic'},
     jobs:ws.data.jobs.map(({id,orderId,status,attempts,detail,mode})=>({id,orderId,status,attempts,detail,mode}))
   }
@@ -35,7 +37,10 @@ async function inbound(db:Store, request:Request) {
   ws.data.state.now=new Date().toISOString()
   const model=configuredModel()
   if (model && !duplicate) {
-    const result=await assisted(ws.data.state,command,model)
+    const today=ws.data.state.now.slice(0,10)
+    const usageToday=ws.data.state.events.filter(e=>e.at.startsWith(today) && e.action==='Model requested').length
+    const result=usageToday<20 ? await assisted(ws.data.state,command,model)
+      : {proposal:{items:[],followUp:null,issue:'Daily model limit reached. Review the source manually.'}}
     if (result.proposal) {
       command.proposal=result.proposal
       const usage=result.usage
@@ -55,12 +60,16 @@ async function route(db:Store, request:Request, path:string, headers:Headers) {
   if (!get && path==='inbound') return inbound(db,request)
   const ctx=await loadSession(db,request)
   if (get && path==='state') return present(ctx || await newDemo(db,request,headers))
+  if (get && path.startsWith('attachments/')) {
+    if (!ctx) throw new ApiError(401,'Session expired.')
+    return download(ctx.ws,path.slice('attachments/'.length),headers)
+  }
   if (get) throw new ApiError(404,'Unknown endpoint.')
   if (path==='login') {
     const {data}=await body(request)
     const {name,role,workspace:slug}=login(data.token)
     const id='org-'+slug
-    await db.create(workspace(id,false))
+    if (slug!==process.env.PACT_LIVE_WORKSPACE) await db.create(workspace(id,false))
     const ws=await db.read(id)
     if (!ws) throw denied()
     if (ctx) await db.revoke(ctx.s.id)
@@ -75,6 +84,13 @@ async function route(db:Store, request:Request, path:string, headers:Headers) {
     return present(await newDemo(db,request,headers,ws.data.state.version))
   }
   const {data}=await body(request)
+  if (path==='attachments') {
+    if (!['demo','buyer','admin'].includes(s.actor.role)) throw denied()
+    if (data.version!==ws.data.state.version) throw stale()
+    attach(ws,data,s.actor.name)
+    if (!await db.save(ws)) throw stale()
+    return present(ctx)
+  }
   if (path==='role') {
     if (ws.expires===null || !['demo','auditor'].includes(data.role)) throw denied()
     await db.revoke(s.id)
@@ -88,6 +104,8 @@ async function route(db:Store, request:Request, path:string, headers:Headers) {
     if (path==='command') {
       const cmd=parseCommand(data.command)
       if (!can(s.actor.role,cmd.type)) throw denied()
+      if (cmd.type==='approve' && ws.id==='org-'+process.env.PACT_LIVE_WORKSPACE && mailMode(ws.id)!=='Live')
+        throw new ApiError(403,'The live mail provider is unavailable. Check sender and recipient configuration.')
       ws.data.state=reduce(ws.data.state,cmd,s.actor)
       enqueue(ws)
     } else {
@@ -113,7 +131,8 @@ export async function handle(request:Request, store?:Store):Promise<Response> {
     const path=new URL(request.url).pathname.replace(/^\/api\//,'')
     if (path==='health' && request.method==='GET') return Response.json({status:'ok'},{headers})
     await guard(request,path)
-    return Response.json(await route(store || database(),request,path,headers),{headers})
+    const value=await route(store || database(),request,path,headers)
+    return value instanceof Response ? value : Response.json(value,{headers})
   } catch (err) {
     if (err instanceof ApiError) return Response.json({error:err.message},{status:err.code,headers})
     console.error('Workspace failure',headers.get('X-Request-Id'),err instanceof Error?err.name:'unknown')

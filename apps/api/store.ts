@@ -7,9 +7,12 @@ export type Delivery = {
   status: 'pending' | 'sending' | 'sent' | 'failed' | 'uncertain' | 'skipped'
   attempts: number; detail: string; next: number; receipt?: string; payloadHash: string
 }
+export type Attachment = {
+  id:string; name:string; size:number; orderId:string; messageId:string; text:string
+}
 export type Snapshot = {
   id: string; rev: number; expires: number | null
-  data: { state: State; jobs: Delivery[] }
+  data: { state: State; jobs: Delivery[]; attachments?: Attachment[] }
 }
 export type Session = { id: string; workspaceId: string; expires: number; actor: Actor }
 
