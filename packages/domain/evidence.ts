@@ -121,7 +121,7 @@ export function accept(s:State,o:Order,actor:Actor) {
 export function correct(s:State,o:Order,c:Extract<Command,{type:'correct'}>,actor:Actor) {
   const contact=contactFor(s,o)
   const msg=o.messages.find(m=>m.id===c.messageId && m.direction==='inbound' && m.from===contact.email)
-  requireThat(contact.verified && msg?.text.includes(c.quote),'Select an exact quote from a verified reply.')
+  requireThat(contact.verified && msg && msg.text.includes(c.quote),'Select an exact quote from a verified reply.')
   const terms=extract(c.quote,{now:msg.at,timezone:contact.timezone,remaining:summarize(o).remaining,orderId:o.id})
   const supported=terms.items.find(i=>i.quantity===c.quantity && i.date===c.date && i.event==='delivery' && i.quote===c.quote)
   requireThat(supported && (c.certainty==='tentative' || supported.certainty==='confirmed'),
