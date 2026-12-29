@@ -12,7 +12,7 @@ const markers=suppliers.map(s=>xyz(s.lon,s.lat))
 const curves=markers.map(p=>{
   const angle=Math.acos(Math.max(-1,Math.min(1,p.reduce((sum,n,i)=>sum+n*hub[i],0))))
   return Array.from({length:81},(_,j)=>{
-    const t=j/80, lift=(1+Math.sin(t*Math.PI)*(.06+angle*.1))/Math.sin(angle)
+    const t=j/80, lift=(1+Math.sin(t*Math.PI)*(.055+angle*.078))/Math.sin(angle)
     return p.map((v,i)=>lift*(v*Math.sin((1-t)*angle)+hub[i]*Math.sin(t*angle))) as Point
   })
 })
@@ -72,7 +72,7 @@ export function Globe() {
         if(Math.abs(d)<.22||reduced.matches)target.current=null
       }else if(!dragging&&!frozen.current)rotation+=dt*.0027
       const s=Math.sin(rotation*rad), co=Math.cos(rotation*rad), st=Math.sin(tilt*rad),ct=Math.cos(tilt*rad)
-      const r=.414*Math.min(width,height),x0=width/2,y0=height/2
+      const r=.38*Math.min(width,height),x0=width/2,y0=height/2
       function project(p:Point):Point {
         const a=p[2]*co+p[0]*s
         return [x0+r*(p[0]*co-p[2]*s),y0-r*(p[1]*ct-a*st),a*ct+p[1]*st]
@@ -109,7 +109,9 @@ export function Globe() {
       }
       ctx.fillStyle='#75b7d7a8';ctx.fill()
       hitPoints=[]
-      curves.forEach((line,i)=>{
+      const order=curves.map((_,i)=>i).sort((a,b)=>Number(a===selected.current)-Number(b===selected.current))
+      order.forEach(i=>{
+        const line=curves[i]
         const active=i===selected.current
         const color=active?'#d1fb61':'#ade4ff'
         arc(line,active?color:'#93d5fb9c',active?1.85:.95)

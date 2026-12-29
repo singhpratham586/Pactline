@@ -11,7 +11,7 @@ const stages=[
   {name:'Detect delay',icon:AlarmClock,actor:'Schedule agent',title:'The due date has passed.',body:'500 housings were due on 11 September. With no receipts recorded, Pactline flags the order and checks the supplier thread.',note:'Original due date',value:formatDate(order.due),context:'Assembly needs 500 by '+formatDate(order.needBy)},
   {name:'Read reply',icon:FileSearch,actor:'Inbox agent',title:'One reply, two levels of certainty.',body:'The supplier commits to 300 units. The other 200 are tentative. “Tomorrow” sets the next follow-up for 15 September.',note:'Alder Works · Supplier reply',value:order.splits[0].quote,context:order.splits[1].quote},
   {name:'Get approval',icon:ShieldCheck,actor:'Buyer decision',title:'You approve the commitment.',body:'Maya accepts the confirmed portion. She checks the recipient and the exact clarification before it leaves the outbox.',note:'Proposed clarification',value:order.draft,context:'Approval required · Maya Rao'},
-  {name:'Flag shortfall',icon:Send,actor:'Planning agent',title:'A firm date can still be late.',body:'Alder Works confirms the last 200 for 21 September. Assembly still needs them by 17 September, so Pactline alerts Maya.',note:'Assembly shortfall',value:tentative+' at risk',context:confirmed+' promised on time · '+tentative+' confirmed late'},
+  {name:'Flag shortfall',icon:Send,actor:'Planning agent',title:'A firm date can still be late.',body:'Alder Works confirms the last 200 for 21 September. Assembly still needs them by 17 September, so Pactline alerts Leah Kim in assembly planning.',note:'Assembly shortfall',value:tentative+' at risk',context:confirmed+' promised on time · '+tentative+' confirmed late'},
   {name:'Verify receipt',icon:ClipboardCheck,actor:'Receiving team',title:'Receipts close the case.',body:'The buyer records each delivery against the order line. When the second receipt brings the total to 500, the case closes and keeps its history.',note:'Accepted receipts',value:'500 of 500',context:'300 housings + 200 housings · Case closed'}
 ]
 const architecture=[
@@ -47,7 +47,7 @@ export function Workflow(){
       {nodes.map(({icon:Icon,name},i)=><button key={name} aria-pressed={index===i} onClick={()=>{set(i);play(false)}} className={index>i?'done':''}>
         <span className="node-disc"><Icon size={23} strokeWidth={1.6}/></span>
         <span>{name}</span>
-        {i<nodes.length-1&&<span className="wire">{index===i&&<i/>}</span>}
+        {i<nodes.length-1&&<span className="wire">{index===i&&run&&<i/>}</span>}
       </button>)}
     </div>
     <div className="agent-panel">
